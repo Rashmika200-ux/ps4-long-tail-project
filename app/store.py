@@ -90,11 +90,53 @@ def update_job(job_id: str, status: str, progress: int, result: dict[str, Any] |
                       json.dumps(error) if error is not None else None, utc_now(), job_id))
 
 
+def _canonical_json(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def get_post_by_idempotency_key(idempotency_key: str) -> dict[str, Any] | None:
+    """Return an existing simulated post for safe retry handling."""
+    with _lock, _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM simulated_posts WHERE idempotency_key=?", (idempotency_key,)
+        ).fetchone()
+        return _post_row(row) if row else None
+
+
+def count_recent_posts(destination_url: str, platform_key: str, since_iso: str) -> int:
+    """Count non-deleted simulated posts for one normalised destination since a UTC cutoff."""
+    wanted_url = str(destination_url).strip().rstrip("/").lower()
+    wanted_platform = str(platform_key).strip().lower()
+    if not wanted_url:
+        return 0
+    with _lock, _connect() as conn:
+        rows = conn.execute(
+            "SELECT post_json FROM simulated_posts WHERE status='published' AND created_at>=?",
+            (since_iso,),
+        ).fetchall()
+    count = 0
+    for row in rows:
+        try:
+            payload = json.loads(row[0])
+            destination = payload.get("destination", {})
+            got_url = str(destination.get("url", "")).strip().rstrip("/").lower()
+            got_platform = str(destination.get("platform_key", destination.get("connector_key", ""))).strip().lower()
+            if got_url == wanted_url and got_platform == wanted_platform:
+                count += 1
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return count
+
+
 def create_post(connector_key: str, idempotency_key: str, post_payload: dict[str, Any]) -> dict[str, Any]:
+    """Create exactly one simulated post per key; reject reuse with different input."""
     with _lock, _connect() as conn:
         row = conn.execute("SELECT * FROM simulated_posts WHERE idempotency_key=?", (idempotency_key,)).fetchone()
         if row:
-            return _post_row(row)
+            existing = _post_row(row)
+            if _canonical_json(existing["post"]) != _canonical_json(post_payload):
+                raise ValueError("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST")
+            return existing
         post_id = "sim_" + uuid.uuid4().hex[:16]
         now = utc_now()
         conn.execute("INSERT INTO simulated_posts VALUES(?,?,?,?,?,?,?)",

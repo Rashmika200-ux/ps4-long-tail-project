@@ -8,8 +8,11 @@
 - Six simulation adapters: `discourse`, `lemmy`, `devto`, `ghost`, `signed_webhook`, `assisted`.
 - Streamlit dashboard for service status, simulation, and destination configuration.
 - SQLite persistence for jobs, simulated posts, and destination catalogue rows.
-- Rule checks for content limits, self-promotion, links, AI disclosure, disabled connectors, and a temporary cap-reached test flag.
-- Idempotency-Key handling for asynchronous publish jobs.
+- Rule checks for content limits, separate post-vs-destination self-promotion policy, link policies, AI disclosure, disabled connectors, automation permission, media-rights confirmation, and rolling-window frequency caps based on locally stored simulated posts.
+- Idempotency-Key handling for asynchronous publish jobs, with rejection when one key is reused for a different request.
+- Simulated post idempotency that returns the prior post for the same key/input and rejects changed input under that key.
+- Rolling-window frequency-cap counting for active simulated posts; this is not yet certified against real platform activity or concurrency races.
+- Required content/media rights confirmation before automatic simulated publishing; manual-only destinations are redirected to the assisted pack flow.
 - SHA-256 content fingerprint and security helpers for HMAC-SHA-256 and optional AES-256-GCM.
 - Starter tests, manifests, and a batch runner.
 
@@ -19,12 +22,12 @@
 - VS Code
 - Git
 
-Docker Compose, MinIO, local Lemmy/Ghost instances, complete external platform adapters, API rate-limit/reset handling, durable queue semantics and the full Certification Harness are **not yet implemented**. These are required next steps from the assessment brief.
+Docker Compose, MinIO-backed file inputs/outputs, local Lemmy/Ghost instances, real external platform adapters, provider-side API rate-limit/reset handling, durable queue semantics and the full Certification Harness are **not yet implemented**. These are required next steps from the assessment brief. The current simulated frequency counter is serial-testable but has not been proven safe under concurrent publish races.
 
 ## Local setup (Windows PowerShell)
 
 ```powershell
-py -3.11 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt

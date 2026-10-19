@@ -61,3 +61,96 @@ def test_hmac_signature_verification():
     signature = sign_webhook(payload, secret='unit-test-secret')
     assert verify_webhook(payload, signature, secret='unit-test-secret') is True
     assert verify_webhook(payload, signature, secret='wrong-secret') is False
+
+
+def test_publish_requires_rights_confirmation():
+    import uuid
+    key = "rights-" + uuid.uuid4().hex
+    payload = {
+        "connector_key": "discourse",
+        "rendition": {"title": "Rights check", "text": "Test body", "rights_confirmed": False},
+        "destination": {"url": "https://example.invalid/rights", "platform_key": "discourse"},
+    }
+    response = client.post("/api/v1/publish", json=payload, headers={"Idempotency-Key": key})
+    assert response.status_code == 202
+    job = client.get(response.json()["status_url"]).json()
+    assert job["status"] == "failed"
+    assert job["error"]["code"] == "CONTENT_RIGHTS_NOT_CONFIRMED"
+
+
+def test_persistent_frequency_cap_blocks_second_distinct_post():
+    import uuid
+    destination_url = "https://example.invalid/frequency-" + uuid.uuid4().hex
+    common = {
+        "connector_key": "discourse",
+        "destination": {"url": destination_url, "platform_key": "discourse", "frequency_cap": 1,
+                        "frequency_window_seconds": 604800, "self_promo_allowed": True},
+    }
+    first_payload = {**common, "rendition": {"title": "First", "text": "Post 1", "rights_confirmed": True}}
+    first = client.post("/api/v1/publish", json=first_payload, headers={"Idempotency-Key": "freq-1-" + uuid.uuid4().hex})
+    assert first.status_code == 202
+    first_job = client.get(first.json()["status_url"]).json()
+    assert first_job["status"] == "succeeded"
+
+    second_payload = {**common, "rendition": {"title": "Second", "text": "Post 2", "rights_confirmed": True}}
+    second = client.post("/api/v1/publish", json=second_payload, headers={"Idempotency-Key": "freq-2-" + uuid.uuid4().hex})
+    assert second.status_code == 202
+    second_job = client.get(second.json()["status_url"]).json()
+    assert second_job["status"] == "failed"
+    assert second_job["error"]["code"] == "DEST_RULE_FREQUENCY_CAP"
+
+
+def test_same_connector_idempotency_key_rejects_changed_payload():
+    import uuid
+    key = "connector-idem-" + uuid.uuid4().hex
+    destination = {"url": "https://example.invalid/direct-idem-" + uuid.uuid4().hex,
+                   "platform_key": "discourse", "self_promo_allowed": True}
+    base = {"destination": destination, "connection": {}}
+    first = client.post("/connector/v1/discourse/publish", json={
+        **base, "rendition": {"title": "Original", "text": "Body", "rights_confirmed": True},
+        "idempotency_key": key,
+    })
+    assert first.status_code == 200
+    second = client.post("/connector/v1/discourse/publish", json={
+        **base, "rendition": {"title": "Changed", "text": "Different body", "rights_confirmed": True},
+        "idempotency_key": key,
+    })
+    assert second.status_code == 409
+    assert second.json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+
+
+def test_manual_only_destination_rejects_automatic_publish():
+    import uuid
+    payload = {
+        "connector_key": "discourse",
+        "rendition": {"title": "Manual only", "text": "Text", "rights_confirmed": True},
+        "destination": {"url": "https://example.invalid/manual-" + uuid.uuid4().hex,
+                        "platform_key": "discourse", "automation_allowed": False},
+    }
+    response = client.post("/api/v1/publish", json=payload, headers={"Idempotency-Key": "manual-" + uuid.uuid4().hex})
+    assert response.status_code == 202
+    job = client.get(response.json()["status_url"]).json()
+    assert job["status"] == "failed"
+    assert job["error"]["code"] == "AUTOMATION_NOT_ALLOWED"
+
+
+def test_ai_disclosure_required_is_enforced():
+    response = client.post("/api/v1/rules/check", json={
+        "connector_key": "discourse",
+        "rendition": {"title": "AI post", "text": "Body", "ai_disclosure": False},
+        "destination": {"platform_key": "discourse", "disclosure_required": True},
+    })
+    assert response.status_code == 200
+    assert response.json()["ok"] is False
+    assert response.json()["violations"][0]["code"] == "DEST_RULE_AI_DISCLOSURE_REQUIRED"
+
+
+def test_no_links_destination_policy_is_enforced():
+    response = client.post("/api/v1/rules/check", json={
+        "connector_key": "discourse",
+        "rendition": {"title": "Link post", "text": "Read https://example.com/article"},
+        "destination": {"platform_key": "discourse", "link_policy": "no_links"},
+    })
+    assert response.status_code == 200
+    assert response.json()["ok"] is False
+    assert response.json()["violations"][0]["code"] == "DEST_RULE_LINK_POLICY"

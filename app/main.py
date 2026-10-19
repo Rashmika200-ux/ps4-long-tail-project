@@ -4,9 +4,9 @@ import hashlib
 import json
 import logging
 import time
-from datetime import datetime, timezone
+from contextlib import asynccontextmanager
 from typing import Any
-from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from . import store
@@ -16,7 +16,13 @@ from .settings import SIMULATION_MODE
 
 logging.basicConfig(level=logging.INFO, format='{"timestamp":"%(asctime)s","level":"%(levelname)s","message":"%(message)s"}')
 logger = logging.getLogger("incubrix_ps4")
-app = FastAPI(title="IncuBrix PS4 Long-Tail Distribution", version="0.1.0", openapi_url="/openapi.json")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    store.init_db()
+    yield
+
+
+app = FastAPI(title="IncuBrix PS4 Long-Tail Distribution", version="0.1.0", openapi_url="/openapi.json", lifespan=lifespan)
 
 
 class PublishRequest(BaseModel):
@@ -37,9 +43,11 @@ class DestinationRequest(BaseModel):
     geo: str = ""
     est_audience: int | None = None
     rules_url: str = ""
-    frequency_cap: int | None = None
+    frequency_cap: int | None = Field(default=None, ge=0)
+    frequency_window_seconds: int = Field(default=604800, ge=1)
     self_promo_allowed: bool = True
     link_policy: str = "allowed"
+    canonical_url: str = ""
     disclosure_required: bool = False
     automation_allowed: bool = True
     connector_key: str
@@ -51,11 +59,6 @@ class DestinationRequest(BaseModel):
 
 def _json_error(code: str, message: str, retryable: bool = False, details: Any = None) -> dict[str, Any]:
     return {"error": {"code": code, "message": message, "retryable": retryable, "details": details or {}}}
-
-
-@app.on_event("startup")
-def startup() -> None:
-    store.init_db()
 
 
 @app.middleware("http")
@@ -101,7 +104,16 @@ def connector_method(connector_key: str, method: str, payload: dict[str, Any]):
     try:
         return invoke(connector_key, method, payload)
     except ConnectorError as exc:
-        status_code = 429 if exc.code == "PLATFORM_RATE_LIMIT" else 422 if exc.code in {"DEST_SPEC_VIOLATION", "DEST_RULE_SELF_PROMO_BLOCKED", "DEST_RULE_AI_DISCLOSURE_REQUIRED", "DEST_RULE_LINK_POLICY"} else 400
+        if exc.code == "PLATFORM_RATE_LIMIT":
+            status_code = 429
+        elif exc.code == "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST":
+            status_code = 409
+        elif exc.code in {"DEST_SPEC_VIOLATION", "DEST_RULE_FREQUENCY_CAP", "DEST_RULE_SELF_PROMO_BLOCKED",
+                          "DEST_RULE_AI_DISCLOSURE_REQUIRED", "DEST_RULE_LINK_POLICY", "CONTENT_RIGHTS_NOT_CONFIRMED",
+                          "AUTOMATION_NOT_ALLOWED"}:
+            status_code = 422
+        else:
+            status_code = 400
         return JSONResponse(status_code=status_code, content=_json_error(exc.code, str(exc), exc.retryable, exc.details))
 
 
@@ -167,8 +179,14 @@ def catalogue_upsert(body: DestinationRequest):
 
 @app.post("/api/v1/rules/check")
 def check_rules(payload: dict[str, Any]):
-    return invoke(str(payload.get("connector_key", "discourse")), "validate", {
-        "rendition":payload.get("rendition", {}), "destination":payload.get("destination", {}), "connection":payload.get("connection", {})})
+    try:
+        return invoke(str(payload.get("connector_key", "discourse")), "validate", {
+            "rendition": payload.get("rendition", {}),
+            "destination": payload.get("destination", {}),
+            "connection": payload.get("connection", {}),
+        })
+    except ConnectorError as exc:
+        return JSONResponse(status_code=400, content=_json_error(exc.code, str(exc), exc.retryable, exc.details))
 
 
 @app.post("/api/v1/security/webhook/verify")
