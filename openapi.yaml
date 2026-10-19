@@ -1,0 +1,126 @@
+openapi: 3.1.0
+info:
+  title: IncuBrix PS4 Long-Tail Distribution (starter)
+  version: 0.1.0
+  description: Simulation-first starter API. Not yet compliant with all assessment requirements.
+servers:
+  - url: http://127.0.0.1:8000
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        '200': {description: Service is alive}
+  /ready:
+    get:
+      summary: Readiness check
+      responses:
+        '200': {description: Service is ready}
+  /api/v1/connectors:
+    get:
+      summary: List connector manifests and current simulation status
+      responses:
+        '200': {description: Connector registry}
+  /api/v1/errors:
+    get:
+      summary: List supported error codes
+      responses:
+        '200': {description: Shared and local error codes}
+  /connector/v1/{connector_key}/{method}:
+    post:
+      summary: Invoke a connector contract method
+      parameters:
+        - in: path
+          name: connector_key
+          required: true
+          schema: {type: string}
+        - in: path
+          name: method
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: true}
+      responses:
+        '200': {description: Connector method result}
+        '400': {description: Connector input or method error}
+        '422': {description: Destination validation failure}
+  /api/v1/publish:
+    post:
+      summary: Submit a publish job
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [connector_key, rendition, destination]
+              properties:
+                connector_key: {type: string}
+                rendition: {type: object, additionalProperties: true}
+                destination: {type: object, additionalProperties: true}
+                connection: {type: object, additionalProperties: true}
+      responses:
+        '202': {description: Job accepted or an existing idempotent job returned}
+        '400': {description: Missing idempotency key}
+        '409': {description: Idempotency key was reused with a different request}
+  /api/v1/jobs/{job_id}:
+    get:
+      summary: Retrieve job status and result
+      parameters:
+        - in: path
+          name: job_id
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200': {description: Job state}
+        '404': {description: Job not found}
+  /api/v1/catalogue:
+    get:
+      summary: List configured destinations
+      responses:
+        '200': {description: Destination catalogue}
+    post:
+      summary: Create or update a destination configuration row
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [name, url, platform_key, connector_key], additionalProperties: true}
+      responses:
+        '200': {description: Destination row saved}
+        '422': {description: Invalid destination URL or input}
+  /api/v1/rules/check:
+    post:
+      summary: Check a rendition against current destination policies
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [rendition, destination], additionalProperties: true}
+      responses:
+        '200': {description: Validation result}
+  /api/v1/security/webhook/verify:
+    post:
+      summary: Verify HMAC-SHA-256 signature on raw request body
+      parameters:
+        - in: header
+          name: X-IncuBrix-Signature
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: true}
+      responses:
+        '200': {description: Signature is valid}
+        '401': {description: Missing or invalid signature}
+        '503': {description: Webhook verification secret is not configured}

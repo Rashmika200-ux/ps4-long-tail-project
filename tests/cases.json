@@ -1,0 +1,14 @@
+[
+  {
+    "connector_key": "discourse",
+    "rendition": {"title": "Test publication", "text": "This is a local simulation test.", "content_type": "text", "rights_confirmed": true},
+    "destination": {"url": "https://example.invalid/c/demo", "platform_key": "discourse", "self_promo_allowed": true, "disclosure_required": false},
+    "connection": {}
+  },
+  {
+    "connector_key": "lemmy",
+    "rendition": {"title": "A second test", "text": "Another local simulation test.", "content_type": "text", "rights_confirmed": true},
+    "destination": {"url": "https://example.invalid/c/demo", "platform_key": "lemmy", "self_promo_allowed": true, "disclosure_required": false},
+    "connection": {}
+  }
+]
