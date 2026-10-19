@@ -1,0 +1,14 @@
+{
+  database: {
+    host: "lemmy-db"
+    user: "lemmy"
+    password: "lemmy-local-only"
+    database: "lemmy"
+    port: 5432
+  }
+  hostname: "localhost"
+  pictrs: {
+    url: "http://pictrs:8080/"
+    api_key: "lemmy-local-pictrs-key"
+  }
+}

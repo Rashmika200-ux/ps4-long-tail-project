@@ -1,0 +1,122 @@
+services:
+  api:
+    build: .
+    environment:
+      APP_ENV: compose
+      SIMULATION_MODE: "true"
+      DATABASE_PATH: /data/ps4.db
+      WEBHOOK_SHARED_SECRET: ${WEBHOOK_SHARED_SECRET:-local-only-change-me}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
+      API_BASE_URL: http://api:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - api_data:/data
+    restart: unless-stopped
+
+  dashboard:
+    build: .
+    command: ["streamlit", "run", "dashboard/streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501"]
+    environment:
+      API_BASE_URL: http://api:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  object-store:
+    image: chrislusf/seaweedfs:latest
+    command: ["mini", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: localaccess
+      AWS_SECRET_ACCESS_KEY: local-storage-secret
+      S3_BUCKET: incubrix-artifacts
+    ports:
+      - "8333:8333"
+      - "9333:9333"
+    volumes:
+      - object_store_data:/data
+    restart: unless-stopped
+
+  mock-discourse:
+    build: .
+    command: ["python", "-m", "app.mock_platform"]
+    environment:
+      MOCK_PLATFORM_NAME: discourse
+    expose:
+      - "8080"
+
+  mock-devto:
+    build: .
+    command: ["python", "-m", "app.mock_platform"]
+    environment:
+      MOCK_PLATFORM_NAME: devto
+    expose:
+      - "8080"
+
+  mock-signed-webhook:
+    build: .
+    command: ["python", "-m", "app.mock_platform"]
+    environment:
+      MOCK_PLATFORM_NAME: signed_webhook
+    expose:
+      - "8080"
+
+  ghost:
+    image: ghost:6-alpine
+    environment:
+      NODE_ENV: development
+      database__connection__filename: /var/lib/ghost/content/data/ghost.db
+      url: http://localhost:2368
+    ports:
+      - "2368:2368"
+    volumes:
+      - ghost_data:/var/lib/ghost/content
+    restart: unless-stopped
+
+  lemmy-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: lemmy
+      POSTGRES_PASSWORD: lemmy-local-only
+      POSTGRES_DB: lemmy
+    volumes:
+      - lemmy_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lemmy -d lemmy"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  pictrs:
+    image: asonix/pictrs:0.5.23
+    environment:
+      PICTRS__SERVER__API_KEY: lemmy-local-pictrs-key
+      RUST_LOG: warn
+    volumes:
+      - pictrs_data:/mnt
+    restart: unless-stopped
+
+  lemmy:
+    image: dessalines/lemmy:0.19.19
+    environment:
+      RUST_LOG: warn
+    volumes:
+      - ./docker/lemmy.hjson:/config/config.hjson:ro
+    depends_on:
+      lemmy-db:
+        condition: service_healthy
+      pictrs:
+        condition: service_started
+    ports:
+      - "8536:8536"
+    restart: unless-stopped
+
+volumes:
+  api_data:
+  object_store_data:
+  ghost_data:
+  lemmy_db_data:
+  pictrs_data:
