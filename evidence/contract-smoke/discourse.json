@@ -1,0 +1,43 @@
+{
+  "connector": "discourse",
+  "simulation_only": true,
+  "real_platform_contacted": false,
+  "steps": [
+    {
+      "method": "validate",
+      "result": {
+        "ok": true,
+        "violations": []
+      }
+    },
+    {
+      "method": "publish",
+      "result": {
+        "platform_post_id": "mock_eb8379afa96b45c0",
+        "live_url": "http://mock-discourse:8080/posts/mock_eb8379afa96b45c0",
+        "status": "published"
+      }
+    },
+    {
+      "method": "get_status_before_delete",
+      "result": {
+        "status": "published",
+        "live_url": "http://mock-discourse:8080/posts/mock_eb8379afa96b45c0"
+      }
+    },
+    {
+      "method": "delete",
+      "result": {
+        "deleted": true
+      }
+    },
+    {
+      "method": "get_status_after_delete",
+      "result": {
+        "status": "deleted",
+        "live_url": "http://mock-discourse:8080/posts/mock_eb8379afa96b45c0"
+      }
+    }
+  ],
+  "outcome": "passed_simulation_contract_smoke"
+}

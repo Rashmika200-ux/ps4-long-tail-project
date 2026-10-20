@@ -1,0 +1,43 @@
+{
+  "connector": "signed_webhook",
+  "simulation_only": true,
+  "real_platform_contacted": false,
+  "steps": [
+    {
+      "method": "validate",
+      "result": {
+        "ok": true,
+        "violations": []
+      }
+    },
+    {
+      "method": "publish",
+      "result": {
+        "platform_post_id": "mock_154c0539d0c341e7",
+        "live_url": "http://mock-signed-webhook:8080/posts/mock_154c0539d0c341e7",
+        "status": "published"
+      }
+    },
+    {
+      "method": "get_status_before_delete",
+      "result": {
+        "status": "published",
+        "live_url": "http://mock-signed-webhook:8080/posts/mock_154c0539d0c341e7"
+      }
+    },
+    {
+      "method": "delete",
+      "result": {
+        "deleted": true
+      }
+    },
+    {
+      "method": "get_status_after_delete",
+      "result": {
+        "status": "deleted",
+        "live_url": "http://mock-signed-webhook:8080/posts/mock_154c0539d0c341e7"
+      }
+    }
+  ],
+  "outcome": "passed_simulation_contract_smoke"
+}

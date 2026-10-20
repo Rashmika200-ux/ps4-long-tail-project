@@ -1,0 +1,69 @@
+{
+  "connector": "devto",
+  "simulation_only": true,
+  "real_platform_contacted": false,
+  "checks": {
+    "validate": {
+      "passed": true,
+      "http_status": 200,
+      "response": {
+        "ok": true,
+        "violations": []
+      }
+    },
+    "publish": {
+      "passed": true,
+      "http_status": 200,
+      "response": {
+        "platform_post_id": "mock_93503936a9fe4717",
+        "live_url": "http://mock-devto:8080/posts/mock_93503936a9fe4717",
+        "status": "published"
+      }
+    },
+    "same_key_retry": {
+      "passed": true,
+      "http_status": 200,
+      "response": {
+        "platform_post_id": "mock_93503936a9fe4717",
+        "live_url": "http://mock-devto:8080/posts/mock_93503936a9fe4717",
+        "status": "published"
+      }
+    },
+    "changed_payload_rejected": {
+      "passed": true,
+      "http_status": 409,
+      "response": {
+        "error": {
+          "code": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST",
+          "message": "The idempotency key was reused with a different request.",
+          "retryable": false,
+          "details": {}
+        }
+      }
+    },
+    "status_before_delete": {
+      "passed": true,
+      "http_status": 200,
+      "response": {
+        "status": "published",
+        "live_url": "http://mock-devto:8080/posts/mock_93503936a9fe4717"
+      }
+    },
+    "delete": {
+      "passed": true,
+      "http_status": 200,
+      "response": {
+        "deleted": true
+      }
+    },
+    "status_after_delete": {
+      "passed": true,
+      "http_status": 200,
+      "response": {
+        "status": "deleted",
+        "live_url": "http://mock-devto:8080/posts/mock_93503936a9fe4717"
+      }
+    }
+  },
+  "outcome": "passed_simulation_integration"
+}

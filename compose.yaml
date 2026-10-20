@@ -2,8 +2,22 @@ services:
   api:
     build: .
     environment:
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://object-store:8333}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:8333}
+      S3_BUCKET: ${S3_BUCKET:-incubrix-artifacts}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-localaccess}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-local-storage-secret}
+      MAX_ARTIFACT_BYTES: ${MAX_ARTIFACT_BYTES:-10485760}
+      DOWNLOAD_URL_TTL_SECONDS: ${DOWNLOAD_URL_TTL_SECONDS:-3600}
+      ARTIFACT_URL_TIMEOUT_SECONDS: ${ARTIFACT_URL_TIMEOUT_SECONDS:-20}
+
       APP_ENV: compose
       SIMULATION_MODE: "true"
+      MOCK_PROVIDER_MODE: "true"
+      MOCK_DISCOURSE_URL: http://mock-discourse:8080
+      MOCK_DEVTO_URL: http://mock-devto:8080
+      MOCK_SIGNED_WEBHOOK_URL: http://mock-signed-webhook:8080
       DATABASE_PATH: /data/ps4.db
       WEBHOOK_SHARED_SECRET: ${WEBHOOK_SHARED_SECRET:-local-only-change-me}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}

@@ -1,0 +1,51 @@
+{
+  "generated_at_utc": "2026-10-20T10:41:39.687596+00:00",
+  "simulation_only": true,
+  "certification_claimed": false,
+  "passed": 3,
+  "total": 3,
+  "results": [
+    {
+      "connector": "discourse",
+      "simulation_only": true,
+      "first_request_http_status": 400,
+      "first_error": "PLATFORM_UNAVAILABLE",
+      "retry_http_status": 200,
+      "retry_post_id": "mock_13617358009c47a7",
+      "same_id_on_retry": true,
+      "posts_created_before": 0,
+      "posts_created_after_retries": 1,
+      "duplicate_posts": 0,
+      "cleanup_confirmed": true,
+      "passed": true
+    },
+    {
+      "connector": "devto",
+      "simulation_only": true,
+      "first_request_http_status": 400,
+      "first_error": "PLATFORM_UNAVAILABLE",
+      "retry_http_status": 200,
+      "retry_post_id": "mock_eabe0a0df9c34e12",
+      "same_id_on_retry": true,
+      "posts_created_before": 0,
+      "posts_created_after_retries": 1,
+      "duplicate_posts": 0,
+      "cleanup_confirmed": true,
+      "passed": true
+    },
+    {
+      "connector": "signed_webhook",
+      "simulation_only": true,
+      "first_request_http_status": 400,
+      "first_error": "PLATFORM_UNAVAILABLE",
+      "retry_http_status": 200,
+      "retry_post_id": "mock_ed5949819546415d",
+      "same_id_on_retry": true,
+      "posts_created_before": 0,
+      "posts_created_after_retries": 1,
+      "duplicate_posts": 0,
+      "cleanup_confirmed": true,
+      "passed": true
+    }
+  ]
+}

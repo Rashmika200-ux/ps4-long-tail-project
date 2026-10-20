@@ -1,0 +1,43 @@
+{
+  "connector": "lemmy",
+  "simulation_only": true,
+  "real_platform_contacted": false,
+  "steps": [
+    {
+      "method": "validate",
+      "result": {
+        "ok": true,
+        "violations": []
+      }
+    },
+    {
+      "method": "publish",
+      "result": {
+        "platform_post_id": "sim_3f885750bce244a6",
+        "live_url": "https://example.invalid/contract-test/lemmy/e2467ff224844dcea9316fc4094c4de2/mock-posts/sim_3f885750bce244a6",
+        "status": "published"
+      }
+    },
+    {
+      "method": "get_status_before_delete",
+      "result": {
+        "status": "published",
+        "live_url": "https://example.invalid/contract-test/lemmy/e2467ff224844dcea9316fc4094c4de2/mock-posts/sim_3f885750bce244a6"
+      }
+    },
+    {
+      "method": "delete",
+      "result": {
+        "deleted": true
+      }
+    },
+    {
+      "method": "get_status_after_delete",
+      "result": {
+        "status": "deleted",
+        "live_url": "https://example.invalid/contract-test/lemmy/e2467ff224844dcea9316fc4094c4de2/mock-posts/sim_3f885750bce244a6"
+      }
+    }
+  ],
+  "outcome": "passed_simulation_contract_smoke"
+}

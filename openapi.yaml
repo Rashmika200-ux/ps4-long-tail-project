@@ -1,126 +1,479 @@
 openapi: 3.1.0
 info:
-  title: IncuBrix PS4 Long-Tail Distribution (starter)
+  title: IncuBrix PS4 Long-Tail Distribution
   version: 0.1.0
-  description: Simulation-first starter API. Not yet compliant with all assessment requirements.
-servers:
-  - url: http://127.0.0.1:8000
 paths:
   /health:
     get:
-      summary: Liveness check
+      summary: Health
+      operationId: health_health_get
       responses:
-        '200': {description: Service is alive}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Health Get
   /ready:
     get:
-      summary: Readiness check
+      summary: Ready
+      operationId: ready_ready_get
       responses:
-        '200': {description: Service is ready}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Ready Ready Get
   /api/v1/connectors:
     get:
-      summary: List connector manifests and current simulation status
+      summary: Connectors
+      operationId: connectors_api_v1_connectors_get
       responses:
-        '200': {description: Connector registry}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Connectors Api V1 Connectors Get
   /api/v1/errors:
     get:
-      summary: List supported error codes
+      summary: Errors
+      operationId: errors_api_v1_errors_get
       responses:
-        '200': {description: Shared and local error codes}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties: true
+                type: object
+                title: Response Errors Api V1 Errors Get
   /connector/v1/{connector_key}/{method}:
     post:
-      summary: Invoke a connector contract method
+      summary: Connector Method
+      operationId: connector_method_connector_v1__connector_key___method__post
       parameters:
-        - in: path
-          name: connector_key
-          required: true
-          schema: {type: string}
-        - in: path
-          name: method
-          required: true
-          schema: {type: string}
-      requestBody:
+      - name: connector_key
+        in: path
         required: true
-        content:
-          application/json:
-            schema: {type: object, additionalProperties: true}
-      responses:
-        '200': {description: Connector method result}
-        '400': {description: Connector input or method error}
-        '422': {description: Destination validation failure}
-  /api/v1/publish:
-    post:
-      summary: Submit a publish job
-      parameters:
-        - in: header
-          name: Idempotency-Key
-          required: true
-          schema: {type: string}
+        schema:
+          type: string
+          title: Connector Key
+      - name: method
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Method
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [connector_key, rendition, destination]
-              properties:
-                connector_key: {type: string}
-                rendition: {type: object, additionalProperties: true}
-                destination: {type: object, additionalProperties: true}
-                connection: {type: object, additionalProperties: true}
+              additionalProperties: true
+              title: Payload
       responses:
-        '202': {description: Job accepted or an existing idempotent job returned}
-        '400': {description: Missing idempotency key}
-        '409': {description: Idempotency key was reused with a different request}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/publish:
+    post:
+      summary: Submit Publish
+      operationId: submit_publish_api_v1_publish_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishRequest'
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/jobs/{job_id}:
     get:
-      summary: Retrieve job status and result
+      summary: Job Status
+      operationId: job_status_api_v1_jobs__job_id__get
       parameters:
-        - in: path
-          name: job_id
-          required: true
-          schema: {type: string, format: uuid}
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Job Id
       responses:
-        '200': {description: Job state}
-        '404': {description: Job not found}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/artifacts/upload:
+    post:
+      summary: Artifact Upload
+      operationId: artifact_upload_api_v1_artifacts_upload_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Body_artifact_upload_api_v1_artifacts_upload_post'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/artifacts/from-url:
+    post:
+      summary: Artifact From Url
+      operationId: artifact_from_url_api_v1_artifacts_from_url_post
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Idempotency-Key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtifactURLRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/catalogue:
     get:
-      summary: List configured destinations
+      summary: Catalogue List
+      operationId: catalogue_list_api_v1_catalogue_get
       responses:
-        '200': {description: Destination catalogue}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
     post:
-      summary: Create or update a destination configuration row
+      summary: Catalogue Upsert
+      operationId: catalogue_upsert_api_v1_catalogue_post
       requestBody:
-        required: true
         content:
           application/json:
-            schema: {type: object, required: [name, url, platform_key, connector_key], additionalProperties: true}
+            schema:
+              $ref: '#/components/schemas/DestinationRequest'
+        required: true
       responses:
-        '200': {description: Destination row saved}
-        '422': {description: Invalid destination URL or input}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/rules/check:
     post:
-      summary: Check a rendition against current destination policies
+      summary: Check Rules
+      operationId: check_rules_api_v1_rules_check_post
       requestBody:
-        required: true
         content:
           application/json:
-            schema: {type: object, required: [rendition, destination], additionalProperties: true}
+            schema:
+              additionalProperties: true
+              type: object
+              title: Payload
+        required: true
       responses:
-        '200': {description: Validation result}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/security/webhook/verify:
     post:
-      summary: Verify HMAC-SHA-256 signature on raw request body
+      summary: Webhook Verify
+      operationId: webhook_verify_api_v1_security_webhook_verify_post
       parameters:
-        - in: header
-          name: X-IncuBrix-Signature
-          required: true
-          schema: {type: string}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: {type: object, additionalProperties: true}
+      - name: X-IncuBrix-Signature
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: X-Incubrix-Signature
       responses:
-        '200': {description: Signature is valid}
-        '401': {description: Missing or invalid signature}
-        '503': {description: Webhook verification secret is not configured}
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    ArtifactURLRequest:
+      properties:
+        url:
+          type: string
+          maxLength: 2048
+          minLength: 1
+          title: Url
+        filename:
+          anyOf:
+          - type: string
+            maxLength: 180
+          - type: 'null'
+          title: Filename
+      type: object
+      required:
+      - url
+      title: ArtifactURLRequest
+    Body_artifact_upload_api_v1_artifacts_upload_post:
+      properties:
+        file:
+          type: string
+          contentMediaType: application/octet-stream
+          title: File
+      type: object
+      required:
+      - file
+      title: Body_artifact_upload_api_v1_artifacts_upload_post
+    DestinationRequest:
+      properties:
+        name:
+          type: string
+          title: Name
+        url:
+          type: string
+          title: Url
+        platform_key:
+          type: string
+          title: Platform Key
+        surface:
+          type: string
+          title: Surface
+          default: ''
+        category:
+          type: string
+          title: Category
+          default: ''
+        audience_tags:
+          items:
+            type: string
+          type: array
+          title: Audience Tags
+        language:
+          type: string
+          title: Language
+          default: en
+        geo:
+          type: string
+          title: Geo
+          default: ''
+        est_audience:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Est Audience
+        rules_url:
+          type: string
+          title: Rules Url
+          default: ''
+        frequency_cap:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Frequency Cap
+        frequency_window_seconds:
+          type: integer
+          minimum: 1.0
+          title: Frequency Window Seconds
+          default: 604800
+        self_promo_allowed:
+          type: boolean
+          title: Self Promo Allowed
+          default: true
+        link_policy:
+          type: string
+          title: Link Policy
+          default: allowed
+        canonical_url:
+          type: string
+          title: Canonical Url
+          default: ''
+        disclosure_required:
+          type: boolean
+          title: Disclosure Required
+          default: false
+        automation_allowed:
+          type: boolean
+          title: Automation Allowed
+          default: true
+        connector_key:
+          type: string
+          title: Connector Key
+        relevance_score:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Relevance Score
+          default: 3
+        relevance_reason:
+          type: string
+          title: Relevance Reason
+          default: Not yet evaluated
+        level:
+          type: string
+          title: Level
+          default: L0
+        last_certified_at:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Certified At
+      type: object
+      required:
+      - name
+      - url
+      - platform_key
+      - connector_key
+      title: DestinationRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    PublishRequest:
+      properties:
+        connector_key:
+          type: string
+          title: Connector Key
+        rendition:
+          additionalProperties: true
+          type: object
+          title: Rendition
+        destination:
+          additionalProperties: true
+          type: object
+          title: Destination
+        connection:
+          additionalProperties: true
+          type: object
+          title: Connection
+      type: object
+      required:
+      - connector_key
+      - rendition
+      - destination
+      title: PublishRequest
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError

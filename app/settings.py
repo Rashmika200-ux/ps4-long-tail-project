@@ -9,6 +9,7 @@ load_dotenv()
 
 APP_ENV = os.getenv("APP_ENV", "development")
 SIMULATION_MODE = os.getenv("SIMULATION_MODE", "true").strip().lower() in {"1", "true", "yes", "on"}
+MOCK_PROVIDER_MODE = os.getenv("MOCK_PROVIDER_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
 DATABASE_PATH = Path(os.getenv("DATABASE_PATH", "./data/ps4.db"))
 WEBHOOK_SHARED_SECRET = os.getenv("WEBHOOK_SHARED_SECRET", "")
 APP_ENCRYPTION_KEY = os.getenv("APP_ENCRYPTION_KEY", "")

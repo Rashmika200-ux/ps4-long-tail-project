@@ -6,10 +6,10 @@ import logging
 import time
 from contextlib import asynccontextmanager
 from typing import Any
-from fastapi import BackgroundTasks, FastAPI, Header, Request
+from fastapi import BackgroundTasks, FastAPI, File, Header, Request, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from . import store
+from . import artifacts, store
 from .connectors import CORE_CONNECTORS, SHARED_ERRORS, ConnectorError, DEFAULT_MANIFESTS, invoke, manifest_for
 from .security import sha256_fingerprint, verify_webhook
 from .settings import SIMULATION_MODE
@@ -55,6 +55,13 @@ class DestinationRequest(BaseModel):
     relevance_reason: str = "Not yet evaluated"
     level: str = "L0"
     last_certified_at: str | None = None
+
+
+
+class ArtifactURLRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2048)
+    filename: str | None = Field(default=None, max_length=180)
+
 
 
 def _json_error(code: str, message: str, retryable: bool = False, details: Any = None) -> dict[str, Any]:
@@ -161,6 +168,104 @@ def job_status(job_id: str):
     if not job:
         return JSONResponse(status_code=404, content=_json_error("JOB_NOT_FOUND", "No job exists with that ID."))
     return {"job_id":job["job_id"],"status":job["status"],"progress":job["progress"],"result":job["result"],"error":job["error"],"created_at":job["created_at"],"updated_at":job["updated_at"]}
+
+
+
+@app.post("/api/v1/artifacts/upload", status_code=201)
+async def artifact_upload(
+    file: UploadFile = File(...),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    if not idempotency_key or not idempotency_key.strip():
+        return JSONResponse(status_code=400, content=_json_error(
+            "IDEMPOTENCY_KEY_REQUIRED", "Provide an Idempotency-Key header."
+        ))
+    try:
+        content = await file.read(artifacts.MAX_ARTIFACT_BYTES + 1)
+        if not content:
+            return JSONResponse(status_code=400, content=_json_error(
+                "EMPTY_ARTIFACT", "The uploaded file is empty."
+            ))
+        if len(content) > artifacts.MAX_ARTIFACT_BYTES:
+            return JSONResponse(status_code=413, content=_json_error(
+                "ARTIFACT_TOO_LARGE",
+                f"File exceeds the {artifacts.MAX_ARTIFACT_BYTES}-byte upload limit.",
+                details={"max_bytes": artifacts.MAX_ARTIFACT_BYTES},
+            ))
+
+        filename = artifacts.clean_filename(file.filename)
+        content_type = file.content_type or "application/octet-stream"
+        request_sha256 = artifacts.request_fingerprint({
+            "operation": "upload",
+            "filename": filename,
+            "content_type": content_type,
+            "content_sha256": hashlib.sha256(content).hexdigest(),
+        })
+        saved = artifacts.get_existing_artifact(idempotency_key.strip(), request_sha256)
+        if saved:
+            return JSONResponse(status_code=200, content=saved)
+
+        saved = artifacts.store_bytes(
+            content, filename, content_type, idempotency_key.strip(), request_sha256
+        )
+        return JSONResponse(status_code=201, content=saved)
+    except artifacts.ArtifactIdempotencyConflict as exc:
+        return JSONResponse(status_code=409, content=_json_error(
+            "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST", str(exc)
+        ))
+    except artifacts.ArtifactInputError as exc:
+        return JSONResponse(status_code=422, content=_json_error("ARTIFACT_INPUT_INVALID", str(exc)))
+    except artifacts.ArtifactStorageError:
+        logger.exception("artifact_upload_storage_failed")
+        return JSONResponse(status_code=503, content=_json_error(
+            "ARTIFACT_STORAGE_UNAVAILABLE",
+            "Artifact storage is unavailable; no secrets or provider details were returned.",
+            retryable=True,
+        ))
+    finally:
+        await file.close()
+
+
+@app.post("/api/v1/artifacts/from-url", status_code=201)
+def artifact_from_url(
+    body: ArtifactURLRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+):
+    if not idempotency_key or not idempotency_key.strip():
+        return JSONResponse(status_code=400, content=_json_error(
+            "IDEMPOTENCY_KEY_REQUIRED", "Provide an Idempotency-Key header."
+        ))
+
+    request_sha256 = artifacts.request_fingerprint({
+        "operation": "from_url", "url": body.url, "filename": body.filename
+    })
+    try:
+        saved = artifacts.get_existing_artifact(idempotency_key.strip(), request_sha256)
+        if saved:
+            return JSONResponse(status_code=200, content=saved)
+
+        content, filename, content_type = artifacts.fetch_url_content(body.url, body.filename)
+        saved = artifacts.store_bytes(
+            content, filename, content_type, idempotency_key.strip(), request_sha256
+        )
+        return JSONResponse(status_code=201, content=saved)
+    except artifacts.ArtifactIdempotencyConflict as exc:
+        return JSONResponse(status_code=409, content=_json_error(
+            "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST", str(exc)
+        ))
+    except artifacts.ArtifactInputError as exc:
+        return JSONResponse(status_code=422, content=_json_error("ARTIFACT_INPUT_INVALID", str(exc)))
+    except artifacts.ArtifactFetchError as exc:
+        return JSONResponse(status_code=502, content=_json_error(
+            "ARTIFACT_URL_FETCH_FAILED", str(exc), retryable=True
+        ))
+    except artifacts.ArtifactStorageError:
+        logger.exception("artifact_url_storage_failed")
+        return JSONResponse(status_code=503, content=_json_error(
+            "ARTIFACT_STORAGE_UNAVAILABLE",
+            "Artifact storage is unavailable; no secrets or provider details were returned.",
+            retryable=True,
+        ))
 
 
 @app.get("/api/v1/catalogue")

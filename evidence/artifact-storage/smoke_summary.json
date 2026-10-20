@@ -1,0 +1,44 @@
+{
+  "generated_at_utc": "2026-10-20T14:39:33.211117+00:00",
+  "test_scope": "local_s3_compatible_storage_integration",
+  "platform_certification_claimed": false,
+  "source_sha256": "aec1d9da7f286e010cb0316d210e81a28ec005176cc8552c5de1932e997c7dc7",
+  "checks": {
+    "initial_upload": {
+      "passed": true,
+      "http_status": 201
+    },
+    "response_contains_download_and_manifest": {
+      "passed": true,
+      "artifact_id": "3b7c89445ae5269e1270e1d5",
+      "manifest_present": true
+    },
+    "download_signed_url": {
+      "passed": true,
+      "http_status": 200,
+      "downloaded_bytes": 108,
+      "checksum_matches": true
+    },
+    "same_request_is_idempotent": {
+      "passed": true,
+      "http_status": 200,
+      "same_artifact": true,
+      "same_object": true
+    },
+    "changed_request_with_same_key_rejected": {
+      "passed": true,
+      "http_status": 409,
+      "error_code": "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+    }
+  },
+  "passed": 5,
+  "total": 5,
+  "all_passed": true,
+  "artifact_id": "3b7c89445ae5269e1270e1d5",
+  "object_key": "artifacts/idempotency/c23da55f5cc5ebb547a69566cc6b9ed1e74b98204f3f5afca52c33c13d5c5ff5",
+  "downloaded_sha256": "aec1d9da7f286e010cb0316d210e81a28ec005176cc8552c5de1932e997c7dc7",
+  "notes": [
+    "Local storage integration evidence, not external platform connector certification.",
+    "Signed URL and credentials intentionally omitted from evidence."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "generated_at_utc": "2026-10-20T15:01:22.931030+00:00",
+  "simulation_only": true,
+  "external_connector_certification_claimed": false,
+  "source_url": "https://example.com/",
+  "artifact_id": "4aeafbe522996f9ab29512a3",
+  "object_key": "artifacts/idempotency/478c84a6f2b59b7c870ec969610a95b3a95e4108fa743d890e9f938e684bd492",
+  "downloaded_sha256": "25ddf2c883e0d1958ea971d279a7e4f0fd446724ee3db7db19dadabd4a62e484",
+  "checks": {
+    "url_input": {
+      "passed": true,
+      "http_status": 201,
+      "error_code": null
+    },
+    "url_result_has_manifest_and_link": {
+      "passed": true,
+      "artifact_id": "4aeafbe522996f9ab29512a3",
+      "manifest_present": true
+    },
+    "url_artifact_download": {
+      "passed": true,
+      "http_status": 200,
+      "bytes_downloaded": 577,
+      "expected_bytes": 577
+    },
+    "url_request_idempotency": {
+      "passed": true,
+      "http_status": 200,
+      "same_artifact": true
+    }
+  },
+  "passed": 4,
+  "total": 4,
+  "all_passed": true
+}

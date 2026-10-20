@@ -1,0 +1,19 @@
+{
+  "connector": "assisted",
+  "simulation_only": true,
+  "real_platform_contacted": false,
+  "outcome": "passed_assist_pack_contract_smoke",
+  "result": {
+    "files": [],
+    "caption": "Synthetic content for a manual-posting workflow.",
+    "deep_link": "https://example.invalid/manual-test",
+    "checklist": [
+      "Confirm destination rules",
+      "Confirm content and media rights",
+      "Review links and media rights",
+      "Add AI disclosure if required",
+      "Publish manually",
+      "Record final URL"
+    ]
+  }
+}

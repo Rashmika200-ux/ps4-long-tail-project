@@ -39,6 +39,17 @@ def init_db() -> None:
           url TEXT NOT NULL DEFAULT '', platform_key TEXT NOT NULL DEFAULT '',
           UNIQUE(url, platform_key)
         );
+        CREATE TABLE IF NOT EXISTS mock_provider_posts (
+          platform_post_id TEXT PRIMARY KEY,
+          connector_key TEXT NOT NULL,
+          idempotency_key TEXT NOT NULL UNIQUE,
+          request_hash TEXT NOT NULL,
+          provider_url TEXT NOT NULL,
+          response_json TEXT NOT NULL,
+          status TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS simulated_posts (
           platform_post_id TEXT PRIMARY KEY, connector_key TEXT NOT NULL,
           idempotency_key TEXT NOT NULL UNIQUE, post_json TEXT NOT NULL,
@@ -181,3 +192,76 @@ def list_destinations() -> list[dict[str, Any]]:
     with _lock, _connect() as conn:
         rows = conn.execute("SELECT record_json FROM destinations ORDER BY created_at DESC").fetchall()
         return [json.loads(row[0]) for row in rows]
+
+
+def _mock_provider_row(row: sqlite3.Row | None) -> dict[str, Any] | None:
+    if row is None:
+        return None
+    out = dict(row)
+    out["response"] = json.loads(out.pop("response_json"))
+    return out
+
+
+def get_mock_provider_post_by_key(idempotency_key: str) -> dict[str, Any] | None:
+    with _lock, _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM mock_provider_posts WHERE idempotency_key=?",
+            (idempotency_key,),
+        ).fetchone()
+        return _mock_provider_row(row)
+
+
+def get_mock_provider_post_by_id(platform_post_id: str) -> dict[str, Any] | None:
+    with _lock, _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM mock_provider_posts WHERE platform_post_id=?",
+            (platform_post_id,),
+        ).fetchone()
+        return _mock_provider_row(row)
+
+
+def save_mock_provider_post(
+    connector_key: str,
+    idempotency_key: str,
+    request_hash: str,
+    provider_url: str,
+    response: dict[str, Any],
+) -> dict[str, Any]:
+    now = utc_now()
+    with _lock, _connect() as conn:
+        conn.execute(
+            """INSERT OR IGNORE INTO mock_provider_posts
+               (platform_post_id, connector_key, idempotency_key, request_hash,
+                provider_url, response_json, status, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                str(response["platform_post_id"]),
+                connector_key,
+                idempotency_key,
+                request_hash,
+                provider_url,
+                json.dumps(response),
+                str(response["status"]),
+                now,
+                now,
+            ),
+        )
+        row = conn.execute(
+            "SELECT * FROM mock_provider_posts WHERE idempotency_key=?",
+            (idempotency_key,),
+        ).fetchone()
+        if row is None:
+            raise RuntimeError("Provider post could not be persisted.")
+        if row["request_hash"] != request_hash:
+            raise ValueError("Idempotency key belongs to a different request.")
+        return _mock_provider_row(row)
+
+
+def update_mock_provider_post_status(platform_post_id: str, status: str) -> bool:
+    with _lock, _connect() as conn:
+        cur = conn.execute(
+            "UPDATE mock_provider_posts SET status=?, updated_at=? "
+            "WHERE platform_post_id=?",
+            (status, utc_now(), platform_post_id),
+        )
+        return cur.rowcount > 0

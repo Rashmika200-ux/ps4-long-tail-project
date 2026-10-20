@@ -1,0 +1,244 @@
+{
+  "generated_at_utc": "2026-10-20T15:21:45Z",
+  "simulation_only": true,
+  "real_platform_contacted": false,
+  "certification_claimed": false,
+  "passed": 6,
+  "total": 6,
+  "results": [
+    {
+      "connector": "discourse",
+      "simulation_only": true,
+      "real_platform_contacted": false,
+      "steps": [
+        {
+          "method": "validate",
+          "result": {
+            "ok": true,
+            "violations": []
+          }
+        },
+        {
+          "method": "publish",
+          "result": {
+            "platform_post_id": "mock_eb8379afa96b45c0",
+            "live_url": "http://mock-discourse:8080/posts/mock_eb8379afa96b45c0",
+            "status": "published"
+          }
+        },
+        {
+          "method": "get_status_before_delete",
+          "result": {
+            "status": "published",
+            "live_url": "http://mock-discourse:8080/posts/mock_eb8379afa96b45c0"
+          }
+        },
+        {
+          "method": "delete",
+          "result": {
+            "deleted": true
+          }
+        },
+        {
+          "method": "get_status_after_delete",
+          "result": {
+            "status": "deleted",
+            "live_url": "http://mock-discourse:8080/posts/mock_eb8379afa96b45c0"
+          }
+        }
+      ],
+      "outcome": "passed_simulation_contract_smoke"
+    },
+    {
+      "connector": "lemmy",
+      "simulation_only": true,
+      "real_platform_contacted": false,
+      "steps": [
+        {
+          "method": "validate",
+          "result": {
+            "ok": true,
+            "violations": []
+          }
+        },
+        {
+          "method": "publish",
+          "result": {
+            "platform_post_id": "sim_3f885750bce244a6",
+            "live_url": "https://example.invalid/contract-test/lemmy/e2467ff224844dcea9316fc4094c4de2/mock-posts/sim_3f885750bce244a6",
+            "status": "published"
+          }
+        },
+        {
+          "method": "get_status_before_delete",
+          "result": {
+            "status": "published",
+            "live_url": "https://example.invalid/contract-test/lemmy/e2467ff224844dcea9316fc4094c4de2/mock-posts/sim_3f885750bce244a6"
+          }
+        },
+        {
+          "method": "delete",
+          "result": {
+            "deleted": true
+          }
+        },
+        {
+          "method": "get_status_after_delete",
+          "result": {
+            "status": "deleted",
+            "live_url": "https://example.invalid/contract-test/lemmy/e2467ff224844dcea9316fc4094c4de2/mock-posts/sim_3f885750bce244a6"
+          }
+        }
+      ],
+      "outcome": "passed_simulation_contract_smoke"
+    },
+    {
+      "connector": "devto",
+      "simulation_only": true,
+      "real_platform_contacted": false,
+      "steps": [
+        {
+          "method": "validate",
+          "result": {
+            "ok": true,
+            "violations": []
+          }
+        },
+        {
+          "method": "publish",
+          "result": {
+            "platform_post_id": "mock_8f23fa77a47f484a",
+            "live_url": "http://mock-devto:8080/posts/mock_8f23fa77a47f484a",
+            "status": "published"
+          }
+        },
+        {
+          "method": "get_status_before_delete",
+          "result": {
+            "status": "published",
+            "live_url": "http://mock-devto:8080/posts/mock_8f23fa77a47f484a"
+          }
+        },
+        {
+          "method": "delete",
+          "result": {
+            "deleted": true
+          }
+        },
+        {
+          "method": "get_status_after_delete",
+          "result": {
+            "status": "deleted",
+            "live_url": "http://mock-devto:8080/posts/mock_8f23fa77a47f484a"
+          }
+        }
+      ],
+      "outcome": "passed_simulation_contract_smoke"
+    },
+    {
+      "connector": "ghost",
+      "simulation_only": true,
+      "real_platform_contacted": false,
+      "steps": [
+        {
+          "method": "validate",
+          "result": {
+            "ok": true,
+            "violations": []
+          }
+        },
+        {
+          "method": "publish",
+          "result": {
+            "platform_post_id": "sim_88c407754a844206",
+            "live_url": "https://example.invalid/contract-test/ghost/10b43108badd45999840227a0140f3e2/mock-posts/sim_88c407754a844206",
+            "status": "published"
+          }
+        },
+        {
+          "method": "get_status_before_delete",
+          "result": {
+            "status": "published",
+            "live_url": "https://example.invalid/contract-test/ghost/10b43108badd45999840227a0140f3e2/mock-posts/sim_88c407754a844206"
+          }
+        },
+        {
+          "method": "delete",
+          "result": {
+            "deleted": true
+          }
+        },
+        {
+          "method": "get_status_after_delete",
+          "result": {
+            "status": "deleted",
+            "live_url": "https://example.invalid/contract-test/ghost/10b43108badd45999840227a0140f3e2/mock-posts/sim_88c407754a844206"
+          }
+        }
+      ],
+      "outcome": "passed_simulation_contract_smoke"
+    },
+    {
+      "connector": "signed_webhook",
+      "simulation_only": true,
+      "real_platform_contacted": false,
+      "steps": [
+        {
+          "method": "validate",
+          "result": {
+            "ok": true,
+            "violations": []
+          }
+        },
+        {
+          "method": "publish",
+          "result": {
+            "platform_post_id": "mock_154c0539d0c341e7",
+            "live_url": "http://mock-signed-webhook:8080/posts/mock_154c0539d0c341e7",
+            "status": "published"
+          }
+        },
+        {
+          "method": "get_status_before_delete",
+          "result": {
+            "status": "published",
+            "live_url": "http://mock-signed-webhook:8080/posts/mock_154c0539d0c341e7"
+          }
+        },
+        {
+          "method": "delete",
+          "result": {
+            "deleted": true
+          }
+        },
+        {
+          "method": "get_status_after_delete",
+          "result": {
+            "status": "deleted",
+            "live_url": "http://mock-signed-webhook:8080/posts/mock_154c0539d0c341e7"
+          }
+        }
+      ],
+      "outcome": "passed_simulation_contract_smoke"
+    },
+    {
+      "connector": "assisted",
+      "simulation_only": true,
+      "real_platform_contacted": false,
+      "outcome": "passed_assist_pack_contract_smoke",
+      "result": {
+        "files": [],
+        "caption": "Synthetic content for a manual-posting workflow.",
+        "deep_link": "https://example.invalid/manual-test",
+        "checklist": [
+          "Confirm destination rules",
+          "Confirm content and media rights",
+          "Review links and media rights",
+          "Add AI disclosure if required",
+          "Publish manually",
+          "Record final URL"
+        ]
+      }
+    }
+  ]
+}

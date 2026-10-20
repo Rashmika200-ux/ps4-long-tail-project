@@ -1,0 +1,67 @@
+{
+  "case_id": "case-0001",
+  "source": "tests/cases.json",
+  "input": {
+    "connector_key": "discourse",
+    "rendition": {
+      "title": "Test publication",
+      "text": "This is a local simulation test.",
+      "content_type": "text",
+      "rights_confirmed": true
+    },
+    "destination": {
+      "url": "https://example.invalid/c/demo",
+      "platform_key": "discourse",
+      "self_promo_allowed": true,
+      "disclosure_required": false
+    },
+    "connection": {}
+  },
+  "http_status": 202,
+  "response": {
+    "job_id": "c7bb9f0d-c688-4f95-baf0-13e3bccf4766",
+    "status": "queued",
+    "progress": 0,
+    "created": true,
+    "status_url": "/api/v1/jobs/c7bb9f0d-c688-4f95-baf0-13e3bccf4766"
+  },
+  "job_http_status": 200,
+  "job_result": {
+    "job_id": "c7bb9f0d-c688-4f95-baf0-13e3bccf4766",
+    "status": "succeeded",
+    "progress": 100,
+    "result": {
+      "platform_post_id": "sim_d027d809d6e94d38",
+      "live_url": "https://example.invalid/c/demo/mock-posts/sim_d027d809d6e94d38",
+      "status": "published",
+      "manifest": {
+        "connector_key": "discourse",
+        "simulation": true,
+        "models": [],
+        "providers": [
+          "discourse"
+        ],
+        "settings": {
+          "simulation_mode": true
+        },
+        "seed": null,
+        "timings_ms": {
+          "publish": 5.4
+        },
+        "cost_estimate_usd": 0.0,
+        "warnings": [
+          "SIMULATION_ONLY: no external platform was contacted; this is not certification evidence."
+        ],
+        "rights": {
+          "media_rights_confirmed_by_user": true,
+          "ai_generated_media": false
+        },
+        "content_sha256": "787fa5b886c45d89dbb926b44b07f2e1409d1527b5b6b9f0b621f7baa1c429c3"
+      }
+    },
+    "error": null,
+    "created_at": "2026-10-20T08:41:20.651309+00:00",
+    "updated_at": "2026-10-20T08:41:20.679781+00:00"
+  },
+  "outcome": "succeeded"
+}

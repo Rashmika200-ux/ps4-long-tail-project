@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from . import store
+from . import mock_provider_adapter
 from .settings import SIMULATION_MODE
 
 CORE_CONNECTORS = ["discourse", "lemmy", "devto", "ghost", "signed_webhook", "assisted"]
@@ -214,6 +215,14 @@ def invoke(connector_key: str, method: str, payload: dict[str, Any]) -> dict[str
             first = validation["violations"][0]
             raise ConnectorError(first["code"], "Rendition blocked by destination validation or policy.", retryable=False,
                                  details={"violations": validation["violations"]})
+        if mock_provider_adapter.enabled_for(key):
+            try:
+                return mock_provider_adapter.publish(key, idem, rendition, destination)
+            except mock_provider_adapter.MockProviderError as exc:
+                raise ConnectorError(
+                    exc.code, str(exc), retryable=exc.retryable, details=exc.details
+                ) from exc
+
         try:
             post = store.create_post(key, idem, post_payload)
         except ValueError as exc:
@@ -221,13 +230,30 @@ def invoke(connector_key: str, method: str, payload: dict[str, Any]) -> dict[str
         return {"platform_post_id": post["platform_post_id"], "live_url": _mock_live_url(destination, post["platform_post_id"]), "status": post["status"]}
 
     if method == "get_status":
-        post = store.get_post(str(payload.get("platform_post_id", "")))
+        post_id = str(payload.get("platform_post_id", ""))
+        provider_record = store.get_mock_provider_post_by_id(post_id)
+        if provider_record:
+            try:
+                return mock_provider_adapter.get_status(provider_record)
+            except mock_provider_adapter.MockProviderError as exc:
+                raise ConnectorError(
+                    exc.code, str(exc), retryable=exc.retryable, details=exc.details
+                ) from exc
+        post = store.get_post(post_id)
         if not post:
             raise ConnectorError("PLATFORM_CONTENT_REJECTED", "Unknown simulated post id", retryable=False)
         return {"status": post["status"], "live_url": _mock_live_url(destination, post["platform_post_id"])}
 
     if method == "delete":
         post_id = str(payload.get("platform_post_id", ""))
+        provider_record = store.get_mock_provider_post_by_id(post_id)
+        if provider_record:
+            try:
+                return mock_provider_adapter.delete(provider_record)
+            except mock_provider_adapter.MockProviderError as exc:
+                raise ConnectorError(
+                    exc.code, str(exc), retryable=exc.retryable, details=exc.details
+                ) from exc
         if not store.set_post_status(post_id, "deleted"):
             raise ConnectorError("PLATFORM_CONTENT_REJECTED", "Unknown simulated post id", retryable=False)
         return {"deleted": True}

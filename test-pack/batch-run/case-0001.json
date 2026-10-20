@@ -1,0 +1,49 @@
+{
+  "case_id": "case-0001",
+  "http_status": 202,
+  "response": {
+    "job_id": "97697deb-3ad1-45a2-a180-59cca8bff9c9",
+    "status": "queued",
+    "progress": 0,
+    "created": true,
+    "status_url": "/api/v1/jobs/97697deb-3ad1-45a2-a180-59cca8bff9c9"
+  },
+  "job_http_status": 200,
+  "job_result": {
+    "job_id": "97697deb-3ad1-45a2-a180-59cca8bff9c9",
+    "status": "succeeded",
+    "progress": 100,
+    "result": {
+      "platform_post_id": "sim_7f35388529dd44c0",
+      "live_url": "https://example.invalid/c/demo/mock-posts/sim_7f35388529dd44c0",
+      "status": "published",
+      "manifest": {
+        "connector_key": "discourse",
+        "simulation": true,
+        "models": [],
+        "providers": [
+          "discourse"
+        ],
+        "settings": {
+          "simulation_mode": true
+        },
+        "seed": null,
+        "timings_ms": {
+          "publish": 4.38
+        },
+        "cost_estimate_usd": 0.0,
+        "warnings": [
+          "SIMULATION_ONLY: no external platform was contacted; this is not certification evidence."
+        ],
+        "rights": {
+          "media_rights_confirmed_by_user": true,
+          "ai_generated_media": false
+        },
+        "content_sha256": "787fa5b886c45d89dbb926b44b07f2e1409d1527b5b6b9f0b621f7baa1c429c3"
+      }
+    },
+    "error": null,
+    "created_at": "2026-10-20T08:35:43.526814+00:00",
+    "updated_at": "2026-10-20T08:35:43.569482+00:00"
+  }
+}
