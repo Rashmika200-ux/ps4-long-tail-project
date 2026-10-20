@@ -1,0 +1,67 @@
+{
+  "case_id": "case-0002",
+  "source": "tests/cases.json",
+  "input": {
+    "connector_key": "lemmy",
+    "rendition": {
+      "title": "A second test",
+      "text": "Another local simulation test.",
+      "content_type": "text",
+      "rights_confirmed": true
+    },
+    "destination": {
+      "url": "https://example.invalid/c/demo",
+      "platform_key": "lemmy",
+      "self_promo_allowed": true,
+      "disclosure_required": false
+    },
+    "connection": {}
+  },
+  "http_status": 202,
+  "response": {
+    "job_id": "63d1dcc7-969e-4101-9970-488933d6467b",
+    "status": "queued",
+    "progress": 0,
+    "created": true,
+    "status_url": "/api/v1/jobs/63d1dcc7-969e-4101-9970-488933d6467b"
+  },
+  "job_http_status": 200,
+  "job_result": {
+    "job_id": "63d1dcc7-969e-4101-9970-488933d6467b",
+    "status": "succeeded",
+    "progress": 100,
+    "result": {
+      "platform_post_id": "sim_e112ebce46174f5e",
+      "live_url": "https://example.invalid/c/demo/mock-posts/sim_e112ebce46174f5e",
+      "status": "published",
+      "manifest": {
+        "connector_key": "lemmy",
+        "simulation": true,
+        "models": [],
+        "providers": [
+          "lemmy"
+        ],
+        "settings": {
+          "simulation_mode": true
+        },
+        "seed": null,
+        "timings_ms": {
+          "publish": 6.09
+        },
+        "cost_estimate_usd": 0.0,
+        "warnings": [
+          "SIMULATION_ONLY: no external platform was contacted; this is not certification evidence."
+        ],
+        "rights": {
+          "media_rights_confirmed_by_user": true,
+          "ai_generated_media": false
+        },
+        "content_sha256": "d2201473f26316aaff7957eb5ad0c29d23732b9350a08ccddfced8df5905fd81"
+      }
+    },
+    "error": null,
+    "created_at": "2026-10-20T09:00:11.389009+00:00",
+    "updated_at": "2026-10-20T09:00:11.407491+00:00"
+  },
+  "outcome": "succeeded"
+}
